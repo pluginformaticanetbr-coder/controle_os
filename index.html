@@ -2143,7 +2143,11 @@
             <p style="margin-top: 6px;"><strong>Defeito Relatado:</strong> ${os.reclamacao}</p>
             <p style="margin-top: 6px;"><strong>Diagnóstico:</strong> ${os.diagnostico || 'Em avaliação'}</p>
             <p style="margin-top: 6px;"><strong>Solução / Reparo:</strong> ${os.solucao || 'Em andamento'}</p>
-            ${os.observacao ? `<p style="margin-top: 8px; padding: 8px 10px; background: #ffffff; border-left: 3px solid #0284c7; border-radius: 4px;"><strong>Observação:</strong> ${os.observacao}</p>` : ''}
+          </div>
+
+          <div class="box">
+            <div class="box-title">📝 Observação</div>
+            <p style="min-height: 22px;">${os.observacao ? os.observacao : '&nbsp;'}</p>
           </div>
 
           ${os.carimboCabeca ? '<div class="carimbo">🚨 CARIMBO APLICADO: LIMPEZA DE CABEÇA SEM GARANTIA</div>' : ''}
