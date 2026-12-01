@@ -156,14 +156,18 @@
           <div class="grid-4">
             <div>
               <label>Tipo de Equipamento *</label>
-              <select id="eq-tipo" required style="font-weight: bold;">
-                <option value="Notebook">Notebook</option>
-                <option value="Desktop / PC">Desktop / PC</option>
-                <option value="Impressora">Impressora</option>
-                <option value="All in One">All in One</option>
-                <option value="Monitor">Monitor</option>
-                <option value="Outro">Outro</option>
-              </select>
+              <input type="text" id="eq-tipo" list="lista-tipos-equipamento" required style="font-weight: bold;" placeholder="Selecione ou digite o tipo...">
+              <datalist id="lista-tipos-equipamento">
+                <option value="Notebook">
+                <option value="Desktop / PC">
+                <option value="Impressora">
+                <option value="All in One">
+                <option value="Monitor">
+                <option value="Nobreak / Estabilizador">
+                <option value="Roteador / Rede">
+                <option value="Tablet / Celular">
+                <option value="Videogame / Console">
+              </datalist>
             </div>
             <div>
               <label>Marca *</label>
