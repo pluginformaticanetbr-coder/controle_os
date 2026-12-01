@@ -399,6 +399,61 @@
 
   </main>
 
+
+  <!-- MODAL DE EDIÇÃO DE DADOS DO CLIENTE / ENTRADA DA O.S. -->
+  <div id="modal-editar-cliente" class="modal-overlay">
+    <div class="modal-content" style="max-width: 650px;">
+      <div class="modal-header">
+        <h3 style="font-size: 15px; font-weight: bold;">✏️ Editar Dados do Cliente / O.S.</h3>
+        <button onclick="fecharModalEditarCliente()" style="background: none; border: none; color: white; font-size: 18px; cursor: pointer;">✕</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px;">
+        <input type="hidden" id="edit-cli-os-id">
+        <div class="section-box" style="margin-bottom: 0;">
+          <div class="section-title">👤 Dados do Cliente</div>
+          <div class="grid-2">
+            <div>
+              <label>Nome Completo do Cliente *</label>
+              <input type="text" id="edit-cli-nome" required placeholder="Nome do cliente">
+            </div>
+            <div>
+              <label>Telefone / WhatsApp *</label>
+              <input type="tel" id="edit-cli-fone" required placeholder="(11) 99999-9999">
+            </div>
+          </div>
+          <div style="margin-top: 10px; font-size: 11px; color: #0369a1; background: #e0f2fe; padding: 8px 10px; border-radius: 8px;">
+            💡 Ao salvar, o nome e telefone atualizados serão aplicados nesta O.S. e também sincronizados nas demais O.S. que usavam o telefone anterior deste cliente.
+          </div>
+        </div>
+        <div class="section-box" style="margin-bottom: 0;">
+          <div class="section-title">💻 Equipamento e Defeito (Opcional)</div>
+          <div class="grid-3">
+            <div>
+              <label>Tipo</label>
+              <input type="text" id="edit-eq-tipo" placeholder="Ex: Notebook">
+            </div>
+            <div>
+              <label>Marca</label>
+              <input type="text" id="edit-eq-marca" placeholder="Ex: Dell">
+            </div>
+            <div>
+              <label>Modelo</label>
+              <input type="text" id="edit-eq-modelo" placeholder="Ex: Inspiron">
+            </div>
+          </div>
+          <div style="margin-top: 10px;">
+            <label>Reclamação / Defeito Relatado</label>
+            <textarea id="edit-eq-reclamacao" rows="2" placeholder="Defeito relatado..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button onclick="fecharModalEditarCliente()" class="btn-sm" style="background: #e2e8f0; color: #334155; padding: 8px 16px;">Cancelar</button>
+        <button onclick="salvarEdicaoCliente()" class="btn-sm btn-emerald" style="padding: 8px 16px;">💾 Salvar Alterações</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL DE DIAGNÓSTICO O.S. -->
   <div id="modal-diagnostico" class="modal-overlay">
     <div class="modal-content">
@@ -2088,6 +2143,7 @@
             <p style="margin-top: 6px;"><strong>Defeito Relatado:</strong> ${os.reclamacao}</p>
             <p style="margin-top: 6px;"><strong>Diagnóstico:</strong> ${os.diagnostico || 'Em avaliação'}</p>
             <p style="margin-top: 6px;"><strong>Solução / Reparo:</strong> ${os.solucao || 'Em andamento'}</p>
+            ${os.observacao ? `<p style="margin-top: 8px; padding: 8px 10px; background: #ffffff; border-left: 3px solid #0284c7; border-radius: 4px;"><strong>Observação:</strong> ${os.observacao}</p>` : ''}
           </div>
 
           ${os.carimboCabeca ? '<div class="carimbo">🚨 CARIMBO APLICADO: LIMPEZA DE CABEÇA SEM GARANTIA</div>' : ''}
@@ -2190,6 +2246,7 @@
             <p style="font-size: 11px; color: #64748b; margin-bottom: 8px;">Equipamento: ${os.equipamento.tipo} - ${os.equipamento.marca} ${os.equipamento.modelo} | Defeito: ${os.reclamacao}</p>
             ${obsHtml}
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button onclick="abrirModalEditarCliente('${os.idDoc}')" class="btn-sm btn-amber">👤 Editar Cliente</button>
               <button onclick="abrirModalDiagnostico('${os.idDoc}')" class="btn-sm btn-sky">✏️ Avaliação</button>
               <button onclick="imprimirViaCliente('${os.idDoc}')" class="btn-sm btn-dark">🖨️ Via Cliente</button>
               <button onclick="imprimirReciboCliente('${os.idDoc}')" class="btn-sm btn-amber">🧾 Recibo</button>
@@ -2264,6 +2321,74 @@
 
       fecharModalDiagnostico();
       alert("✅ Ordem de Serviço atualizada com sucesso!");
+    };
+
+    window.abrirModalEditarCliente = function(idDoc) {
+      let os = window.listaOS.find(o => o.idDoc === idDoc);
+      if (!os) return;
+      document.getElementById('edit-cli-os-id').value = os.idDoc;
+      document.getElementById('edit-cli-nome').value = os.cliente?.nome || '';
+      document.getElementById('edit-cli-fone').value = os.cliente?.telefone || '';
+      document.getElementById('edit-eq-tipo').value = os.equipamento?.tipo || '';
+      document.getElementById('edit-eq-marca').value = os.equipamento?.marca || '';
+      document.getElementById('edit-eq-modelo').value = os.equipamento?.modelo || '';
+      document.getElementById('edit-eq-reclamacao').value = os.reclamacao || '';
+      document.getElementById('modal-editar-cliente').style.display = 'flex';
+    };
+
+    window.fecharModalEditarCliente = function() {
+      document.getElementById('modal-editar-cliente').style.display = 'none';
+    };
+
+    window.salvarEdicaoCliente = async function() {
+      let idDoc = document.getElementById('edit-cli-os-id').value;
+      let osAtual = window.listaOS.find(o => o.idDoc === idDoc);
+      if (!osAtual) return;
+
+      let novoNome = document.getElementById('edit-cli-nome').value.trim();
+      let novoFone = document.getElementById('edit-cli-fone').value.trim();
+      if (!novoNome || !novoFone) {
+        return alert("Preencha o nome e o telefone do cliente.");
+      }
+
+      let foneAntigoLimpo = (osAtual.cliente?.telefone || '').replace(/\D/g, '');
+      let novoTipo = document.getElementById('edit-eq-tipo').value.trim() || osAtual.equipamento?.tipo || '';
+      let novaMarca = document.getElementById('edit-eq-marca').value.trim() || osAtual.equipamento?.marca || '';
+      let novoModelo = document.getElementById('edit-eq-modelo').value.trim() || osAtual.equipamento?.modelo || '';
+      let novaReclamacao = document.getElementById('edit-eq-reclamacao').value.trim();
+
+      await updateDoc(doc(db, "plug_os", idDoc), {
+        cliente: {
+          ...osAtual.cliente,
+          nome: novoNome,
+          telefone: novoFone
+        },
+        equipamento: {
+          ...osAtual.equipamento,
+          tipo: novoTipo,
+          marca: novaMarca,
+          modelo: novoModelo
+        },
+        reclamacao: novaReclamacao
+      });
+
+      if (foneAntigoLimpo) {
+        const outrasOSMesmoCliente = window.listaOS.filter(o =>
+          o.idDoc !== idDoc && (o.cliente?.telefone || '').replace(/\D/g, '') === foneAntigoLimpo
+        );
+        for (const outra of outrasOSMesmoCliente) {
+          await updateDoc(doc(db, "plug_os", outra.idDoc), {
+            cliente: {
+              ...outra.cliente,
+              nome: novoNome,
+              telefone: novoFone
+            }
+          });
+        }
+      }
+
+      fecharModalEditarCliente();
+      alert("✅ Dados do cliente atualizados com sucesso!");
     };
 
     window.excluirOS = async function(idDoc) {
