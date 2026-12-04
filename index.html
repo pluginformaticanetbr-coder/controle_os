@@ -1596,11 +1596,17 @@
       }
       container.innerHTML = window.listaColaboradores.map(c => {
         const link = window.gerarLinkComissaoColaborador(c);
+        const comissaoAtual = Number.isFinite(parseFloat(c.comissao)) ? parseFloat(c.comissao) : 0;
         return `
           <div style="background: white; border: 1px solid #e2e8f0; padding: 8px 10px; border-radius: 8px; font-size: 11px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
-              <div><strong>${c.nome}</strong> (${c.cargo} - ${c.comissao}%)</div>
-              <div style="display: flex; gap: 4px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;">
+              <div><strong>${c.nome}</strong> (${c.cargo} - <span id="badge-comissao-${c.idDoc}">${comissaoAtual}%</span>)</div>
+              <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap;">
+                <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 10px; color: #334155;">
+                  Ajustar %:
+                  <input type="number" step="0.1" min="0" max="100" id="input-ajuste-comissao-${c.idDoc}" value="${comissaoAtual}" style="width: 66px; padding: 3px 6px; font-size: 11px; font-weight: bold;">
+                </label>
+                <button type="button" onclick="ajustarComissaoColaborador('${c.idDoc}')" class="btn-sm btn-sky" style="padding: 3px 8px;">💾 Salvar %</button>
                 <button type="button" onclick="copiarLinkComissao('${c.idDoc}')" class="btn-sm btn-emerald" style="padding: 3px 7px;">🔗 Link Comissão</button>
                 <button type="button" onclick="excluirColaborador('${c.idDoc}')" class="btn-sm btn-red" style="padding: 3px 6px;">🗑️</button>
               </div>
@@ -1612,6 +1618,32 @@
     };
 
     window.excluirColaborador = async function(idDoc) { await deleteDoc(doc(db, "plug_colaboradores", idDoc)); };
+
+    window.ajustarComissaoColaborador = async function(idDoc) {
+      const colab = window.listaColaboradores.find(c => c.idDoc === idDoc);
+      if (!colab) return;
+      const inputEl = document.getElementById(`input-ajuste-comissao-${idDoc}`);
+      const novaComissao = parseFloat(inputEl?.value);
+      if (Number.isNaN(novaComissao) || novaComissao < 0 || novaComissao > 100) {
+        return alert("Informe uma porcentagem de comissão válida entre 0 e 100.");
+      }
+
+      await updateDoc(doc(db, "plug_colaboradores", idDoc), {
+        comissao: novaComissao,
+        atualizadoEm: new Date().toISOString()
+      });
+
+      const badgeEl = document.getElementById(`badge-comissao-${idDoc}`);
+      if (badgeEl) badgeEl.innerText = `${novaComissao}%`;
+
+      if (!document.getElementById('aba-comissoes').classList.contains('hidden')) {
+        renderizarRelatorioComissoes();
+      }
+      if (!document.getElementById('aba-financeiro').classList.contains('hidden')) {
+        renderizarRelatorioFinanceiro();
+      }
+      alert(`✅ Comissão de ${colab.nome} ajustada para ${novaComissao}%!`);
+    };
 
     window.salvarTabelaServico = async function(e) {
       e.preventDefault();
@@ -2724,5 +2756,3 @@
   </script>
 </body>
 </html>
-
-        
