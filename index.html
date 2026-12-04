@@ -338,7 +338,29 @@
           <button type="button" id="btn-sair-link-comissao" onclick="sairVisaoIndividualComissao()" class="btn-sm btn-red hidden" style="padding: 8px 12px;">🔒 Sair da Visão Individual</button>
         </div>
       </div>
+      <div class="section-box" style="margin-bottom: 16px;">
+        <div class="section-title">📅 Filtrar Período das Comissões e Pagamentos</div>
+        <div class="grid-3" style="align-items: flex-end;">
+          <div>
+            <label>Data Inicial</label>
+            <input type="date" id="comiss-data-inicio" onchange="renderizarRelatorioComissoes()">
+          </div>
+          <div>
+            <label>Data Final</label>
+            <input type="date" id="comiss-data-fim" onchange="renderizarRelatorioComissoes()">
+          </div>
+          <div>
+            <button type="button" onclick="limparFiltroDataComissao()" class="btn-sm btn-dark" style="padding: 10px; width: 100%;">🔄 Todas as Datas</button>
+          </div>
+        </div>
+      </div>
+
       <div id="container-relatorio-comissoes" style="display: flex; flex-direction: column; gap: 15px;"></div>
+
+      <div id="box-historico-pagamentos-comissao" class="section-box" style="margin-top: 20px; margin-bottom: 0;">
+        <div class="section-title">🧾 Histórico de Baixas / Pagamentos Realizados</div>
+        <div id="container-historico-pagamentos-comissao" style="display: flex; flex-direction: column; gap: 8px;"></div>
+      </div>
     </div>
 
     <!-- ABA 7: LUCRATIVIDADE -->
@@ -392,6 +414,21 @@
         <div style="background: #ecfdf5; border: 1px solid #a7f3d0; padding: 12px; border-radius: 12px; text-align: center;">
           <p style="font-size: 10px; font-weight: bold; color: #065f46; text-transform: uppercase;">Lucro Líquido Real</p>
           <p id="fin-resumo-liquido" style="font-size: 18px; font-weight: 900; color: #059669; margin-top: 4px;">R$ 0,00</p>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom: 20px;">
+        <div style="background: #f0f9ff; border: 1px solid #bae6fd; padding: 12px; border-radius: 12px; text-align: center;">
+          <p style="font-size: 10px; font-weight: bold; color: #0369a1; text-transform: uppercase;">Venda Peças Utilizadas</p>
+          <p id="fin-resumo-pecas-venda" style="font-size: 15px; font-weight: 900; color: #0284c7; margin-top: 4px;">R$ 0,00</p>
+        </div>
+        <div style="background: #fefce8; border: 1px solid #fef08a; padding: 12px; border-radius: 12px; text-align: center;">
+          <p style="font-size: 10px; font-weight: bold; color: #854d0e; text-transform: uppercase;">Custo Peças Utilizadas</p>
+          <p id="fin-resumo-pecas-custo" style="font-size: 15px; font-weight: 900; color: #ca8a04; margin-top: 4px;">R$ 0,00</p>
+        </div>
+        <div style="background: #f0fdf4; border: 1px solid #86efac; padding: 12px; border-radius: 12px; text-align: center;">
+          <p style="font-size: 10px; font-weight: bold; color: #166534; text-transform: uppercase;">Lucro Bruto das Peças</p>
+          <p id="fin-resumo-pecas-lucro" style="font-size: 16px; font-weight: 900; color: #15803d; margin-top: 4px;">R$ 0,00</p>
         </div>
       </div>
 
@@ -543,6 +580,7 @@
             <label style="margin: 0; color: #0369a1;">📦 Peças Utilizadas</label>
             <button type="button" onclick="adicionarLinhaPeca()" class="btn-sm btn-sky">+ Adicionar Peça</button>
           </div>
+          <datalist id="lista-pecas-estoque"></datalist>
           <div id="container-pecas-modal" style="display: flex; flex-direction: column; gap: 10px;"></div>
         </div>
       </div>
@@ -983,10 +1021,116 @@
       atualizarFiltrosLocalizacao();
     });
 
+    window.listaPagamentosComissao = [];
+
     onSnapshot(collection(db, "plug_movimentacoes"), (snapshot) => {
       window.listaHistoricoMov = snapshot.docs.map(doc => ({ idDoc: doc.id, ...doc.data() }));
       renderizarHistoricoMovimentacoes();
     });
+
+    onSnapshot(collection(db, "plug_pagamentos_comissao"), (snapshot) => {
+      window.listaPagamentosComissao = snapshot.docs.map(doc => ({ idDoc: doc.id, ...doc.data() }));
+      if (!document.getElementById('aba-comissoes').classList.contains('hidden')) {
+        renderizarRelatorioComissoes();
+      }
+    });
+
+    function obterDataISOValidaOS(os) {
+      const raw = os.dataConclusao || os.dataAtualizacao || os.dataEntrada || "";
+      const dt = new Date(raw);
+      return Number.isNaN(dt.getTime()) ? null : dt;
+    }
+
+    function osDentroDoPeriodo(os, dataIniStr, dataFimStr) {
+      if (!dataIniStr && !dataFimStr) return true;
+      const dt = obterDataISOValidaOS(os);
+      if (!dt) return false;
+      const ano = dt.getFullYear();
+      const mes = String(dt.getMonth() + 1).padStart(2, '0');
+      const dia = String(dt.getDate()).padStart(2, '0');
+      const dataStr = `${ano}-${mes}-${dia}`;
+      if (dataIniStr && dataStr < dataIniStr) return false;
+      if (dataFimStr && dataStr > dataFimStr) return false;
+      return true;
+    }
+
+    function calcularResumoPecasOS(os) {
+      const pecas = os.pecas || [];
+      let vendaTotal = 0;
+      let custoTotal = 0;
+      pecas.forEach(p => {
+        const v = parseFloat(p.venda) || 0;
+        const c = (p.custo !== undefined && p.custo !== null && p.custo !== '')
+          ? (parseFloat(p.custo) || 0)
+          : localizarCustoPecaEstoque(p.nome);
+        vendaTotal += v;
+        custoTotal += c;
+      });
+      return {
+        vendaTotal,
+        custoTotal,
+        lucroTotal: vendaTotal - custoTotal
+      };
+    }
+
+    window.limparFiltroDataComissao = function() {
+      const ini = document.getElementById('comiss-data-inicio');
+      const fim = document.getElementById('comiss-data-fim');
+      if (ini) ini.value = '';
+      if (fim) fim.value = '';
+      renderizarRelatorioComissoes();
+    };
+
+    window.darBaixaPagamentoComissao = async function(nomeColab, valorPagarStr, osIdsJsonEncoded) {
+      const valorPagar = parseFloat(valorPagarStr) || 0;
+      if (valorPagar <= 0) {
+        return alert("Não há saldo pendente de comissão para dar baixa neste período.");
+      }
+      let osIds = [];
+      try {
+        osIds = JSON.parse(decodeURIComponent(osIdsJsonEncoded));
+      } catch (_) {
+        osIds = [];
+      }
+
+      const dataIni = document.getElementById('comiss-data-inicio')?.value || '';
+      const dataFim = document.getElementById('comiss-data-fim')?.value || '';
+      const obsPeriodo = (dataIni || dataFim) ? ` (Período: ${dataIni || 'início'} a ${dataFim || 'hoje'})` : '';
+
+      if (!confirm(`Confirmar o pagamento/baixa de R$ ${valorPagar.toFixed(2)} para ${nomeColab}${obsPeriodo}?`)) {
+        return;
+      }
+
+      const agoraISO = new Date().toISOString();
+      await addDoc(collection(db, "plug_pagamentos_comissao"), {
+        colaborador: nomeColab,
+        valorPago: Number(valorPagar.toFixed(2)),
+        osIdsPagas: osIds,
+        dataPagamento: agoraISO,
+        dataIniFiltro: dataIni || null,
+        dataFimFiltro: dataFim || null,
+        registradoPor: window.usuarioLogado ? window.usuarioLogado.nome : 'Gestor'
+      });
+
+      if (Array.isArray(osIds) && osIds.length > 0) {
+        for (const idDocOS of osIds) {
+          const osRefObj = window.listaOS.find(o => o.idDoc === idDocOS);
+          if (osRefObj) {
+            const pagasAtuais = Array.isArray(osRefObj.comissaoPagaPor) ? [...osRefObj.comissaoPagaPor] : [];
+            if (!pagasAtuais.includes(nomeColab)) {
+              pagasAtuais.push(nomeColab);
+              await updateDoc(doc(db, "plug_os", idDocOS), {
+                comissaoPagaPor: pagasAtuais,
+                dataUltimoPagamentoComissao: agoraISO
+              });
+            }
+          }
+        }
+      }
+
+      alert(`✅ Pagamento de R$ ${valorPagar.toFixed(2)} registrado para ${nomeColab}!`);
+      renderizarRelatorioComissoes();
+    };
 
     window.onload = function() {
       atualizarSelectsCanaisSaida();
@@ -1554,10 +1698,19 @@
       const container = document.getElementById('container-relatorio-comissoes');
       const tituloEl = document.getElementById('titulo-comissao-pagina');
       const subtituloEl = document.getElementById('subtitulo-comissao-pagina');
+      const histPagContainer = document.getElementById('container-historico-pagamentos-comissao');
+      const boxHistPag = document.getElementById('box-historico-pagamentos-comissao');
       if (!container) return;
 
       const aliq = Number.isNaN(parseFloat(window.aliquotaImpostoAtual)) ? 0 : Math.max(0, parseFloat(window.aliquotaImpostoAtual));
-      let osConcluidas = window.listaOS.filter(os => os.status === 'Entregue / Concluído');
+      const dataIni = document.getElementById('comiss-data-inicio')?.value || '';
+      const dataFim = document.getElementById('comiss-data-fim')?.value || '';
+
+      let osConcluidas = window.listaOS.filter(os =>
+        os.status === 'Entregue / Concluído' && osDentroDoPeriodo(os, dataIni, dataFim)
+      );
+
+      const podeDarBaixa = !window.colaboradorLinkAtivo && (!window.usuarioLogado || window.usuarioLogado.cargo !== 'Técnico');
 
       if (window.colaboradorLinkAtivo) {
         const colabEncontrado = encontrarColaboradorPorIdentificador(window.colaboradorLinkAtivo);
@@ -1576,55 +1729,72 @@
           } else {
             container.innerHTML = `<div style="text-align: center; padding: 20px; color: #b91c1c; font-weight: bold;">Colaborador não encontrado para este link.</div>`;
           }
+          if (boxHistPag) boxHistPag.classList.add('hidden');
           return;
         }
 
         const minhasOS = osConcluidas.filter(os => os.atendente === colabEncontrado.nome || os.tecnico === colabEncontrado.nome);
-        const total = minhasOS.reduce((acc, os) => acc + calcularComissaoOS(os, colabEncontrado), 0);
+        const osPendentes = minhasOS.filter(os => !(Array.isArray(os.comissaoPagaPor) && os.comissaoPagaPor.includes(colabEncontrado.nome)));
+        const totalPendente = osPendentes.reduce((acc, os) => acc + calcularComissaoOS(os, colabEncontrado), 0);
+        const totalGeralPeriodo = minhasOS.reduce((acc, os) => acc + calcularComissaoOS(os, colabEncontrado), 0);
 
         const detalhesOS = minhasOS.length > 0
           ? minhasOS.map(os => {
               const comissOS = calcularComissaoOS(os, colabEncontrado);
               const vServ = parseFloat(os.valorServico) || 0;
               const baseLiquida = calcularBaseLiquidaServicoPosImposto(os);
+              const jaPago = Array.isArray(os.comissaoPagaPor) && os.comissaoPagaPor.includes(colabEncontrado.nome);
+              const dtOS = obterDataISOValidaOS(os);
+              const dtStr = dtOS ? dtOS.toLocaleDateString('pt-BR') : '';
               return `
                 <div style="background: white; border: 1px solid #e2e8f0; padding: 10px 12px; border-radius: 8px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
                   <div>
-                    <strong>${os.id}</strong> — ${os.cliente?.nome || 'Cliente'} (${os.equipamento?.tipo || ''} ${os.equipamento?.modelo || ''})
+                    <strong>${os.id}</strong> — ${os.cliente?.nome || 'Cliente'} (${os.equipamento?.tipo || ''} ${os.equipamento?.modelo || ''}) ${dtStr ? `<span style="color:#94a3b8; font-size:11px;">• ${dtStr}</span>` : ''}
+                    <span style="margin-left: 6px; padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: bold; background: ${jaPago ? '#dcfce7' : '#fef3c7'}; color: ${jaPago ? '#166534' : '#92400e'};">${jaPago ? '✅ Pago' : '⏳ Pendente'}</span>
                     <div style="font-size: 11px; color: #64748b;">Serviço: R$ ${vServ.toFixed(2)} | Base pós-imposto (${aliq}%): R$ ${baseLiquida.toFixed(2)} | Comissão (${colabEncontrado.comissao}%)</div>
                   </div>
                   <strong style="color: #059669; font-size: 13px;">R$ ${comissOS.toFixed(2)}</strong>
                 </div>
               `;
             }).join('')
-          : `<div style="font-size: 12px; color: #64748b; padding: 8px 0;">Nenhuma O.S. concluída para este colaborador até o momento.</div>`;
+          : `<div style="font-size: 12px; color: #64748b; padding: 8px 0;">Nenhuma O.S. concluída no período selecionado.</div>`;
 
         container.innerHTML = `
           <div class="section-box" style="margin-bottom: 0;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
               <div>
                 <div style="font-size: 15px; font-weight: 900; color: #0f172a;">${colabEncontrado.nome}</div>
-                <div style="font-size: 11px; color: #64748b;">${colabEncontrado.cargo} • Comissão: ${colabEncontrado.comissao}% • Imposto descontado: ${aliq}%</div>
+                <div style="font-size: 11px; color: #64748b;">${colabEncontrado.cargo} • Comissão: ${colabEncontrado.comissao}% • Total período: R$ ${totalGeralPeriodo.toFixed(2)}</div>
               </div>
               <div style="text-align: right;">
-                <div style="font-size: 10px; font-weight: bold; color: #64748b; text-transform: uppercase;">Total a Receber</div>
-                <div style="font-size: 20px; font-weight: 900; color: #059669;">R$ ${total.toFixed(2)}</div>
+                <div style="font-size: 10px; font-weight: bold; color: #64748b; text-transform: uppercase;">Pendente a Receber</div>
+                <div style="font-size: 20px; font-weight: 900; color: #059669;">R$ ${totalPendente.toFixed(2)}</div>
               </div>
             </div>
             <div style="display: flex; flex-direction: column; gap: 8px;">${detalhesOS}</div>
           </div>
         `;
+
+        if (boxHistPag && histPagContainer) {
+          boxHistPag.classList.remove('hidden');
+          const pagsColab = (window.listaPagamentosComissao || [])
+            .filter(p => p.colaborador === colabEncontrado.nome && osDentroDoPeriodo({ dataConclusao: p.dataPagamento }, dataIni, dataFim))
+            .sort((a, b) => new Date(b.dataPagamento) - new Date(a.dataPagamento));
+          histPagContainer.innerHTML = pagsColab.length > 0
+            ? pagsColab.map(p => `
+                <div style="background: white; border: 1px solid #e2e8f0; padding: 8px 12px; border-radius: 8px; font-size: 11px; display: flex; justify-content: space-between; align-items: center;">
+                  <span>Pago em <strong>${new Date(p.dataPagamento).toLocaleString('pt-BR')}</strong> (${p.osIdsPagas?.length || 0} O.S.)</span>
+                  <strong style="color: #059669;">R$ ${(parseFloat(p.valorPago) || 0).toFixed(2)}</strong>
+                </div>
+              `).join('')
+            : `<div style="font-size: 11px; color: #64748b;">Nenhum pagamento registrado no período.</div>`;
+        }
         return;
       }
 
       if (tituloEl) tituloEl.innerText = '💵 Relatório e Acerto de Comissões';
       if (subtituloEl) {
         subtituloEl.innerHTML = `Calculado sobre o valor líquido de serviço após desconto do imposto (<strong>${aliq}%</strong>)`;
-      }
-
-      if (osConcluidas.length === 0) {
-        container.innerHTML = `<div style="text-align: center; padding: 20px; color: #64748b;">Nenhuma O.S. concluída.</div>`;
-        return;
       }
 
       let filtroSelecionado = document.getElementById('filtro-colab-comissao')?.value || 'todos';
@@ -1634,15 +1804,78 @@
           ? window.listaColaboradores.filter(c => c.nome === filtroSelecionado)
           : window.listaColaboradores);
 
-      container.innerHTML = alvos.map(colab => {
-        let minhasOS = osConcluidas.filter(os => os.atendente === colab.nome || os.tecnico === colab.nome);
-        let total = minhasOS.reduce((acc, os) => acc + calcularComissaoOS(os, colab), 0);
-        return `
-          <div class="section-box">
-            <strong>${colab.nome} (${colab.cargo} - ${colab.comissao}%)</strong> - Total Comissões (pós-imposto ${aliq}%): <strong style="color: #059669;">R$ ${total.toFixed(2)}</strong>
-          </div>
-        `;
-      }).join('');
+      if (osConcluidas.length === 0) {
+        container.innerHTML = `<div style="text-align: center; padding: 20px; color: #64748b;">Nenhuma O.S. concluída no período selecionado.</div>`;
+      } else {
+        container.innerHTML = alvos.map(colab => {
+          let minhasOS = osConcluidas.filter(os => os.atendente === colab.nome || os.tecnico === colab.nome);
+          let osPendentes = minhasOS.filter(os => !(Array.isArray(os.comissaoPagaPor) && os.comissaoPagaPor.includes(colab.nome)));
+          let totalPendente = osPendentes.reduce((acc, os) => acc + calcularComissaoOS(os, colab), 0);
+          let totalPeriodo = minhasOS.reduce((acc, os) => acc + calcularComissaoOS(os, colab), 0);
+          const idsEncoded = encodeURIComponent(JSON.stringify(osPendentes.map(o => o.idDoc)));
+          const nomeEscapado = (colab.nome || '').replace(/'/g, "\'");
+
+          const itensOSHtml = minhasOS.length > 0
+            ? minhasOS.map(os => {
+                const comissOS = calcularComissaoOS(os, colab);
+                const jaPago = Array.isArray(os.comissaoPagaPor) && os.comissaoPagaPor.includes(colab.nome);
+                const dtOS = obterDataISOValidaOS(os);
+                const dtStr = dtOS ? dtOS.toLocaleDateString('pt-BR') : '';
+                return `
+                  <div style="background: white; border: 1px solid #e2e8f0; padding: 8px 10px; border-radius: 6px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                    <div>
+                      <strong>${os.id}</strong> — ${os.cliente?.nome || 'Cliente'} ${dtStr ? `<span style="color:#94a3b8;">(${dtStr})</span>` : ''}
+                      <span style="margin-left: 6px; padding: 2px 6px; border-radius: 8px; font-size: 10px; font-weight: bold; background: ${jaPago ? '#dcfce7' : '#fef3c7'}; color: ${jaPago ? '#166534' : '#92400e'};">${jaPago ? '✅ Pago' : '⏳ Pendente'}</span>
+                    </div>
+                    <strong style="color: #059669;">R$ ${comissOS.toFixed(2)}</strong>
+                  </div>
+                `;
+              }).join('')
+            : `<div style="font-size: 11px; color: #64748b;">Sem O.S. concluídas no período.</div>`;
+
+          return `
+            <div class="section-box" style="margin-bottom: 0;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+                <div>
+                  <div style="font-size: 13px; font-weight: 900; color: #0f172a;">${colab.nome} <span style="font-weight: normal; color: #64748b;">(${colab.cargo} - ${colab.comissao}%)</span></div>
+                  <div style="font-size: 11px; color: #64748b;">Total do período (pós-imposto ${aliq}%): <strong>R$ ${totalPeriodo.toFixed(2)}</strong> • Pendente: <strong style="color: #d97706;">R$ ${totalPendente.toFixed(2)}</strong></div>
+                </div>
+                ${podeDarBaixa ? `
+                  <button type="button" onclick="darBaixaPagamentoComissao('${nomeEscapado}', '${totalPendente.toFixed(2)}', '${idsEncoded}')" class="btn-sm btn-emerald" style="padding: 8px 12px;" ${totalPendente <= 0 ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}>
+                    ✅ Dar Baixa / Pagar (R$ ${totalPendente.toFixed(2)})
+                  </button>
+                ` : ''}
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 6px;">${itensOSHtml}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (boxHistPag && histPagContainer) {
+        boxHistPag.classList.remove('hidden');
+        const pagsFiltrados = (window.listaPagamentosComissao || [])
+          .filter(p => {
+            const matchColab = (window.usuarioLogado && window.usuarioLogado.cargo === 'Técnico')
+              ? p.colaborador === window.usuarioLogado.nome
+              : (filtroSelecionado === 'todos' || p.colaborador === filtroSelecionado);
+            const matchData = osDentroDoPeriodo({ dataConclusao: p.dataPagamento }, dataIni, dataFim);
+            return matchColab && matchData;
+          })
+          .sort((a, b) => new Date(b.dataPagamento) - new Date(a.dataPagamento));
+
+        histPagContainer.innerHTML = pagsFiltrados.length > 0
+          ? pagsFiltrados.map(p => `
+              <div style="background: white; border: 1px solid #e2e8f0; padding: 8px 12px; border-radius: 8px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <div>
+                  <strong>${p.colaborador}</strong> — Pago em <strong>${new Date(p.dataPagamento).toLocaleString('pt-BR')}</strong> (${p.osIdsPagas?.length || 0} O.S.)
+                  <span style="color: #64748b;">• Por: ${p.registradoPor || 'Gestor'}</span>
+                </div>
+                <strong style="color: #059669; font-size: 12px;">R$ ${(parseFloat(p.valorPago) || 0).toFixed(2)}</strong>
+              </div>
+            `).join('')
+          : `<div style="font-size: 11px; color: #64748b;">Nenhum pagamento baixado no período selecionado.</div>`;
+      }
     };
 
     window.renderizarRelatorioFinanceiro = function() {
@@ -1654,38 +1887,75 @@
       window.aliquotaImpostoAtual = aliquota;
       sincronizarLabelsImposto();
 
-      let osConcluidas = window.listaOS.filter(os => os.status === 'Entregue / Concluído');
+      const dataIni = document.getElementById('fin-data-inicio')?.value || '';
+      const dataFim = document.getElementById('fin-data-fim')?.value || '';
+
+      let osConcluidas = window.listaOS.filter(os =>
+        os.status === 'Entregue / Concluído' && osDentroDoPeriodo(os, dataIni, dataFim)
+      );
 
       let bruto = 0, taxas = 0, totalImposto = 0, custos = 0, liquido = 0;
-      containerTabela.innerHTML = osConcluidas.map(os => {
-        let calc = calcularTaxasEValoresOS(os);
-        let impostoOS = calc.valorFinalCliente * (aliquota / 100);
-        let liquidoOS = calc.valorFinalCliente - impostoOS;
+      let pecasVendaTotal = 0, pecasCustoTotal = 0, pecasLucroTotal = 0;
 
-        bruto += calc.valorBrutoInicial;
-        taxas += calc.descontoPix + calc.taxaCartaoMoeda;
-        totalImposto += impostoOS;
-        liquido += liquidoOS;
+      if (osConcluidas.length === 0) {
+        containerTabela.innerHTML = `<div style="text-align: center; padding: 14px; color: #64748b; font-size: 12px;">Nenhuma O.S. concluída no período selecionado.</div>`;
+      } else {
+        containerTabela.innerHTML = osConcluidas.map(os => {
+          let calc = calcularTaxasEValoresOS(os);
+          let pecasRes = calcularResumoPecasOS(os);
+          let comissoesOS = (window.listaColaboradores || []).reduce((acc, colab) => acc + calcularComissaoOS(os, colab), 0);
+          let impostoOS = calc.valorFinalCliente * (aliquota / 100);
+          let custoTotalOS = pecasRes.custoTotal + comissoesOS;
+          let liquidoOS = calc.valorFinalCliente - impostoOS - custoTotalOS;
 
-        return `
-          <div style="background: white; border: 1px solid #e2e8f0; padding: 10px; border-radius: 6px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <span><strong>${os.id}</strong> - ${os.cliente.nome}</span>
-            <div style="display: flex; gap: 12px; align-items: center;">
-              <span style="color: #ea580c;">Imposto (${aliquota}%): <strong>R$ ${impostoOS.toFixed(2)}</strong></span>
-              <strong style="color: #059669;">Líq: R$ ${liquidoOS.toFixed(2)}</strong>
+          bruto += calc.valorBrutoInicial;
+          taxas += calc.descontoPix + calc.taxaCartaoMoeda;
+          totalImposto += impostoOS;
+          custos += custoTotalOS;
+          liquido += liquidoOS;
+
+          pecasVendaTotal += pecasRes.vendaTotal;
+          pecasCustoTotal += pecasRes.custoTotal;
+          pecasLucroTotal += pecasRes.lucroTotal;
+
+          const dtOS = obterDataISOValidaOS(os);
+          const dtStr = dtOS ? dtOS.toLocaleDateString('pt-BR') : '';
+
+          return `
+            <div style="background: white; border: 1px solid #e2e8f0; padding: 10px; border-radius: 6px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <div>
+                <strong>${os.id}</strong> - ${os.cliente.nome} ${dtStr ? `<span style="color:#94a3b8;">(${dtStr})</span>` : ''}
+                <div style="font-size: 10px; color: #64748b; margin-top: 2px;">
+                  Peças: Venda R$ ${pecasRes.vendaTotal.toFixed(2)} | Custo R$ ${pecasRes.custoTotal.toFixed(2)} | Lucro Peças: <strong style="color: ${pecasRes.lucroTotal >= 0 ? '#15803d' : '#dc2626'};">R$ ${pecasRes.lucroTotal.toFixed(2)}</strong> • Comissões: R$ ${comissoesOS.toFixed(2)}
+                </div>
+              </div>
+              <div style="display: flex; gap: 12px; align-items: center;">
+                <span style="color: #ea580c;">Imposto (${aliquota}%): <strong>R$ ${impostoOS.toFixed(2)}</strong></span>
+                <strong style="color: #059669;">Líq: R$ ${liquidoOS.toFixed(2)}</strong>
+              </div>
             </div>
-          </div>
-        `;
-      }).join('');
+          `;
+        }).join('');
+      }
 
       document.getElementById('fin-resumo-bruto').innerText = `R$ ${bruto.toFixed(2)}`;
       document.getElementById('fin-resumo-taxas').innerText = `R$ ${taxas.toFixed(2)}`;
       document.getElementById('fin-resumo-imposto').innerText = `R$ ${totalImposto.toFixed(2)}`;
-      document.getElementById('fin-resumo-custos').innerText = `R$ 0,00`;
+      document.getElementById('fin-resumo-custos').innerText = `R$ ${custos.toFixed(2)}`;
       document.getElementById('fin-resumo-liquido').innerText = `R$ ${liquido.toFixed(2)}`;
+
+      document.getElementById('fin-resumo-pecas-venda').innerText = `R$ ${pecasVendaTotal.toFixed(2)}`;
+      document.getElementById('fin-resumo-pecas-custo').innerText = `R$ ${pecasCustoTotal.toFixed(2)}`;
+      document.getElementById('fin-resumo-pecas-lucro').innerText = `R$ ${pecasLucroTotal.toFixed(2)}`;
     };
 
-    window.limparFiltroDatas = function() { renderizarRelatorioFinanceiro(); };
+    window.limparFiltroDatas = function() {
+      const ini = document.getElementById('fin-data-inicio');
+      const fim = document.getElementById('fin-data-fim');
+      if (ini) ini.value = '';
+      if (fim) fim.value = '';
+      renderizarRelatorioFinanceiro();
+    };
 
     window.buscarClientePorTelefone = function(val) {
       let fone = val.replace(/\D/g, '');
@@ -2284,23 +2554,63 @@
       
       atualizarSelectServicosCatalogo();
 
+      const dlPecas = document.getElementById('lista-pecas-estoque');
+      if (dlPecas) {
+        dlPecas.innerHTML = (window.listaEstoque || []).map(p => `<option value="${p.nome}"></option>`).join('');
+      }
       let cPecas = document.getElementById('container-pecas-modal');
       cPecas.innerHTML = '';
-      if (os.pecas) os.pecas.forEach(p => adicionarLinhaPeca(p.nome, p.venda));
+      if (os.pecas) os.pecas.forEach(p => adicionarLinhaPeca(p.nome, p.venda, p.custo ?? localizarCustoPecaEstoque(p.nome)));
       document.getElementById('modal-diagnostico').style.display = 'flex';
     };
 
-    window.adicionarLinhaPeca = function(nome='', venda='') {
+    function localizarCustoPecaEstoque(nomePeca) {
+      const limpo = (nomePeca || '').trim().toLowerCase();
+      if (!limpo) return 0;
+      const prod = (window.listaEstoque || []).find(p =>
+        (p.nome && p.nome.trim().toLowerCase() === limpo) ||
+        (p.sku && p.sku.trim().toLowerCase() === limpo)
+      );
+      return prod ? (parseFloat(prod.custo) || 0) : 0;
+    }
+
+    window.adicionarLinhaPeca = function(nome='', venda='', custo='') {
       let c = document.getElementById('container-pecas-modal');
       let div = document.createElement('div');
       div.className = "linha-peca";
-      div.style.cssText = "display: flex; gap: 6px;";
+      div.style.cssText = "display: flex; gap: 6px; flex-wrap: wrap; align-items: center;";
+      const custoInicial = custo !== '' ? custo : (nome ? localizarCustoPecaEstoque(nome) : '');
       div.innerHTML = `
-        <input type="text" placeholder="Nome da peça" value="${nome}" class="input-peca-nome" style="flex: 2; padding: 6px;">
-        <input type="number" step="0.01" placeholder="Venda R$" value="${venda}" class="input-peca-venda" style="flex: 1; padding: 6px;">
+        <input type="text" list="lista-pecas-estoque" placeholder="Nome ou SKU da peça" value="${nome}" class="input-peca-nome" style="flex: 2; min-width: 150px; padding: 6px;" onchange="aoAlterarNomePeca(this)">
+        <input type="number" step="0.01" placeholder="Custo R$" value="${custoInicial}" class="input-peca-custo" style="flex: 1; min-width: 85px; padding: 6px;">
+        <input type="number" step="0.01" placeholder="Venda R$" value="${venda}" class="input-peca-venda" style="flex: 1; min-width: 85px; padding: 6px;">
         <button type="button" onclick="this.parentElement.remove()" class="btn-sm btn-red">✕</button>
       `;
       c.appendChild(div);
+    };
+
+    window.aoAlterarNomePeca = function(inputNome) {
+      const linha = inputNome.closest('.linha-peca');
+      if (!linha) return;
+      const val = inputNome.value.trim().toLowerCase();
+      const prod = (window.listaEstoque || []).find(p =>
+        (p.nome && p.nome.trim().toLowerCase() === val) ||
+        (p.sku && p.sku.trim().toLowerCase() === val) ||
+        (p.nome && p.nome.trim().toLowerCase().includes(val) && val.length >= 3)
+      );
+      if (prod) {
+        if (prod.nome && inputNome.value.trim().toLowerCase() === (prod.sku || '').toLowerCase()) {
+          inputNome.value = prod.nome;
+        }
+        const inputCusto = linha.querySelector('.input-peca-custo');
+        const inputVenda = linha.querySelector('.input-peca-venda');
+        if (inputCusto && (!inputCusto.value || parseFloat(inputCusto.value) === 0)) {
+          inputCusto.value = (parseFloat(prod.custo) || 0).toFixed(2);
+        }
+        if (inputVenda && (!inputVenda.value || parseFloat(inputVenda.value) === 0)) {
+          inputVenda.value = (parseFloat(prod.venda) || 0).toFixed(2);
+        }
+      }
     };
 
     window.fecharModalDiagnostico = function() { document.getElementById('modal-diagnostico').style.display = 'none'; };
@@ -2311,12 +2621,21 @@
       let pecas = [];
       linhas.forEach(l => {
         let nome = l.querySelector('.input-peca-nome').value.trim();
+        let custoEl = l.querySelector('.input-peca-custo');
+        let custo = custoEl && custoEl.value !== '' ? (parseFloat(custoEl.value) || 0) : localizarCustoPecaEstoque(nome);
         let venda = parseFloat(l.querySelector('.input-peca-venda').value) || 0;
-        if (nome) pecas.push({ nome, venda });
+        if (nome) pecas.push({ nome, custo, venda });
       });
 
+      const novoStatusOS = document.getElementById('diag-status').value;
+      const osExistente = window.listaOS.find(o => o.idDoc === idDoc);
+      const dataConclusaoAtualizada = (novoStatusOS === 'Entregue / Concluído')
+        ? (osExistente?.dataConclusao || new Date().toISOString())
+        : (osExistente?.dataConclusao || null);
+
       await updateDoc(doc(db, "plug_os", idDoc), {
-        status: document.getElementById('diag-status').value,
+        status: novoStatusOS,
+        dataConclusao: dataConclusaoAtualizada,
         tecnico: document.getElementById('diag-tecnico-nome').value,
         diagnostico: document.getElementById('diag-tecnico').value.trim(),
         solucao: document.getElementById('diag-solucao').value.trim(),
@@ -2405,3 +2724,5 @@
   </script>
 </body>
 </html>
+
+        
