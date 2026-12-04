@@ -356,6 +356,27 @@
         </div>
       </div>
 
+      <div id="box-alterar-senha-usuario" class="section-box" style="margin-top: 16px; border-color: #bae6fd; background: #f0f9ff;">
+        <div class="section-title">🔐 Alterar Minha Senha de Acesso</div>
+        <form onsubmit="alterarPropriaSenha(event)" class="grid-3" style="align-items: flex-end;">
+          <div>
+            <label>Senha Atual *</label>
+            <input type="password" id="senha-atual-usuario" required placeholder="Digite sua senha atual">
+          </div>
+          <div>
+            <label>Nova Senha *</label>
+            <input type="password" id="nova-senha-usuario" required minlength="4" placeholder="Nova senha (mín. 4 caracteres)">
+          </div>
+          <div>
+            <label>Confirmar Nova Senha *</label>
+            <div style="display: flex; gap: 6px;">
+              <input type="password" id="confirmar-nova-senha-usuario" required minlength="4" placeholder="Repita a nova senha">
+              <button type="submit" class="btn-sm btn-sky" style="padding: 10px 12px; white-space: nowrap;">💾 Alterar</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
       <div id="container-relatorio-comissoes" style="display: flex; flex-direction: column; gap: 15px;"></div>
 
       <div id="box-historico-pagamentos-comissao" class="section-box" style="margin-top: 20px; margin-bottom: 0;">
@@ -1301,6 +1322,49 @@
       aplicarPermissoesUsuario();
     };
 
+    window.alterarPropriaSenha = async function(e) {
+      e.preventDefault();
+      if (!window.usuarioLogado) {
+        return alert("Faça login novamente para alterar sua senha.");
+      }
+
+      const senhaAtual = document.getElementById('senha-atual-usuario')?.value.trim() || '';
+      const novaSenha = document.getElementById('nova-senha-usuario')?.value.trim() || '';
+      const confirmarSenha = document.getElementById('confirmar-nova-senha-usuario')?.value.trim() || '';
+
+      const colabAtual = window.listaColaboradores.find(c =>
+        (window.usuarioLogado.idDoc && c.idDoc === window.usuarioLogado.idDoc) ||
+        c.nome === window.usuarioLogado.nome
+      ) || window.usuarioLogado;
+
+      const senhaRegistrada = colabAtual.senha || "123456";
+      if (senhaAtual !== senhaRegistrada) {
+        return alert("❌ Senha atual incorreta!");
+      }
+      if (novaSenha.length < 4) {
+        return alert("❌ A nova senha deve ter pelo menos 4 caracteres.");
+      }
+      if (novaSenha !== confirmarSenha) {
+        return alert("❌ A confirmação da nova senha não confere.");
+      }
+
+      if (colabAtual.idDoc) {
+        await updateDoc(doc(db, "plug_colaboradores", colabAtual.idDoc), {
+          senha: novaSenha,
+          senhaAtualizadaEm: new Date().toISOString()
+        });
+      }
+
+      window.usuarioLogado = { ...colabAtual, senha: novaSenha };
+      localStorage.setItem('plug_usuario_logado', JSON.stringify(window.usuarioLogado));
+
+      document.getElementById('senha-atual-usuario').value = '';
+      document.getElementById('nova-senha-usuario').value = '';
+      document.getElementById('confirmar-nova-senha-usuario').value = '';
+
+      alert("✅ Sua senha de acesso foi alterada com sucesso!");
+    };
+
     window.sairDoSistema = function() {
       localStorage.removeItem('plug_usuario_logado');
       window.usuarioLogado = null;
@@ -1321,13 +1385,25 @@
       let btnFinanceiro = document.getElementById('btn-aba-fin');
       let btnColab = document.getElementById('btn-aba-colab');
 
+      const botoesRestritosTecnico = ['btn-aba-nova', 'btn-aba-lista', 'btn-aba-est', 'btn-aba-hist', 'btn-aba-colab', 'btn-aba-fin'];
+      const btnComiss = document.getElementById('btn-aba-comiss');
+      const boxSenha = document.getElementById('box-alterar-senha-usuario');
+
       if (window.usuarioLogado.cargo === 'Técnico') {
-        if (btnFinanceiro) btnFinanceiro.style.display = 'none';
-        if (btnColab) btnColab.style.display = 'none';
+        botoesRestritosTecnico.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = 'none';
+        });
+        if (btnComiss) btnComiss.style.display = 'inline-block';
+        if (boxSenha) boxSenha.classList.remove('hidden');
         mostrarAba('comissoes');
       } else {
-        if (btnFinanceiro) btnFinanceiro.style.display = 'inline-block';
-        if (btnColab) btnColab.style.display = 'inline-block';
+        botoesRestritosTecnico.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = 'inline-block';
+        });
+        if (btnComiss) btnComiss.style.display = 'inline-block';
+        if (boxSenha) boxSenha.classList.remove('hidden');
         mostrarAba('nova-os');
       }
     }
@@ -1364,9 +1440,9 @@
       if (window.colaboradorLinkAtivo) {
         aba = 'comissoes';
       }
-      if (window.usuarioLogado && window.usuarioLogado.cargo === 'Técnico' && aba === 'financeiro') {
-        alert("Acesso restrito. Técnicos não possuem acesso à aba de lucratividade.");
-        return;
+      if (window.usuarioLogado && window.usuarioLogado.cargo === 'Técnico' && aba !== 'comissoes') {
+        alert("Acesso restrito. O cargo Técnico tem acesso apenas à aba Comissões.");
+        aba = 'comissoes';
       }
 
       const abasIds = ['aba-nova-os', 'aba-lista-os', 'aba-estoque', 'aba-historico-mov', 'aba-colaboradores', 'aba-comissoes', 'aba-financeiro'];
