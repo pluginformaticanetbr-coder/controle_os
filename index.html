@@ -335,6 +335,7 @@
           <select id="filtro-colab-comissao" onchange="renderizarRelatorioComissoes()" style="padding: 8px 12px; font-size: 12px; font-weight: bold; width: auto;">
             <option value="todos">Todos os Colaboradores</option>
           </select>
+          <button type="button" onclick="exportarRelatorioComissoesCSV()" class="btn-sm btn-emerald" style="padding: 8px 12px;">📥 Exportar CSV</button>
           <button type="button" id="btn-sair-link-comissao" onclick="sairVisaoIndividualComissao()" class="btn-sm btn-red hidden" style="padding: 8px 12px;">🔒 Sair da Visão Individual</button>
         </div>
       </div>
@@ -363,11 +364,16 @@
       </div>
     </div>
 
-    <!-- ABA 7: LUCRATIVIDADE -->
-    <div id="aba-financeiro" class="card hidden" style="max-width: 950px; margin: auto;">
-      <div style="border-bottom: 1px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 20px;">
-        <h2 class="card-title">📈 Relatório de Lucratividade (Bruto, Taxas, Imposto & Líquido)</h2>
-        <p class="card-subtitle" style="margin-bottom:0;">Análise financeira de faturamento, desconto Pix, taxas de cartão, imposto configurável e lucro líquido</p>
+    <!-- ABA 7: LUCRATIVIDADE, DESPESAS E FECHAMENTO DE CAIXA -->
+    <div id="aba-financeiro" class="card hidden" style="max-width: 980px; margin: auto;">
+      <div style="border-bottom: 1px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h2 class="card-title">📈 Lucratividade, Despesas & Fechamento de Caixa</h2>
+          <p class="card-subtitle" style="margin-bottom:0;">Análise financeira completa com despesas fixas/variáveis, fechamento diário e exportação de relatórios</p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" onclick="exportarRelatorioFinanceiroCSV()" class="btn-sm btn-emerald" style="padding: 9px 14px;">📥 Exportar Financeiro (CSV)</button>
+        </div>
       </div>
 
       <div class="section-box">
@@ -394,7 +400,7 @@
         </div>
       </div>
 
-      <div class="grid-5" style="margin-bottom: 20px;">
+      <div class="grid-5" style="margin-bottom: 14px;">
         <div style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px; border-radius: 12px; text-align: center;">
           <p style="font-size: 10px; font-weight: bold; color: #64748b; text-transform: uppercase;">Faturamento Bruto</p>
           <p id="fin-resumo-bruto" style="font-size: 16px; font-weight: 900; color: #0284c7; margin-top: 4px;">R$ 0,00</p>
@@ -408,16 +414,16 @@
           <p id="fin-resumo-imposto" style="font-size: 16px; font-weight: 900; color: #ea580c; margin-top: 4px;">R$ 0,00</p>
         </div>
         <div style="background: #fef3c7; border: 1px solid #fde68a; padding: 12px; border-radius: 12px; text-align: center;">
-          <p style="font-size: 10px; font-weight: bold; color: #78350f; text-transform: uppercase;">Custos & Comissões</p>
+          <p style="font-size: 10px; font-weight: bold; color: #78350f; text-transform: uppercase;">Peças & Comissões</p>
           <p id="fin-resumo-custos" style="font-size: 16px; font-weight: 900; color: #d97706; margin-top: 4px;">R$ 0,00</p>
         </div>
-        <div style="background: #ecfdf5; border: 1px solid #a7f3d0; padding: 12px; border-radius: 12px; text-align: center;">
-          <p style="font-size: 10px; font-weight: bold; color: #065f46; text-transform: uppercase;">Lucro Líquido Real</p>
-          <p id="fin-resumo-liquido" style="font-size: 18px; font-weight: 900; color: #059669; margin-top: 4px;">R$ 0,00</p>
+        <div style="background: #fdf2f8; border: 1px solid #fbcfe8; padding: 12px; border-radius: 12px; text-align: center;">
+          <p style="font-size: 10px; font-weight: bold; color: #9d174d; text-transform: uppercase;">Despesas (Fixas/Var.)</p>
+          <p id="fin-resumo-despesas" style="font-size: 16px; font-weight: 900; color: #be185d; margin-top: 4px;">R$ 0,00</p>
         </div>
       </div>
 
-      <div class="grid-3" style="margin-bottom: 20px;">
+      <div class="grid-4" style="margin-bottom: 20px;">
         <div style="background: #f0f9ff; border: 1px solid #bae6fd; padding: 12px; border-radius: 12px; text-align: center;">
           <p style="font-size: 10px; font-weight: bold; color: #0369a1; text-transform: uppercase;">Venda Peças Utilizadas</p>
           <p id="fin-resumo-pecas-venda" style="font-size: 15px; font-weight: 900; color: #0284c7; margin-top: 4px;">R$ 0,00</p>
@@ -428,8 +434,77 @@
         </div>
         <div style="background: #f0fdf4; border: 1px solid #86efac; padding: 12px; border-radius: 12px; text-align: center;">
           <p style="font-size: 10px; font-weight: bold; color: #166534; text-transform: uppercase;">Lucro Bruto das Peças</p>
-          <p id="fin-resumo-pecas-lucro" style="font-size: 16px; font-weight: 900; color: #15803d; margin-top: 4px;">R$ 0,00</p>
+          <p id="fin-resumo-pecas-lucro" style="font-size: 15px; font-weight: 900; color: #15803d; margin-top: 4px;">R$ 0,00</p>
         </div>
+        <div style="background: #ecfdf5; border: 2px solid #10b981; padding: 12px; border-radius: 12px; text-align: center;">
+          <p style="font-size: 10px; font-weight: bold; color: #065f46; text-transform: uppercase;">Lucro Líquido Real (Pós-Despesas)</p>
+          <p id="fin-resumo-liquido" style="font-size: 18px; font-weight: 900; color: #059669; margin-top: 4px;">R$ 0,00</p>
+        </div>
+      </div>
+
+      <!-- FECHAMENTO DE CAIXA DIÁRIO -->
+      <div class="section-box" style="border-color: #bae6fd; background: #f0f9ff;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+          <div class="section-title" style="margin-bottom: 0;">🏦 Fechamento de Caixa Diário</div>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <input type="date" id="caixa-data-selecionada" onchange="renderizarFechamentoCaixaDiario()" style="padding: 6px 10px; font-size: 12px; font-weight: bold; width: auto;">
+            <button type="button" onclick="imprimirFechamentoCaixaDiario()" class="btn-sm btn-dark">🖨️ Imprimir Caixa</button>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-bottom: 12px;">
+          <div>
+            <label>Saldo Inicial em Gaveta (R$)</label>
+            <input type="number" step="0.01" id="caixa-saldo-inicial" value="0" oninput="renderizarFechamentoCaixaDiario()" placeholder="0.00">
+          </div>
+          <div>
+            <label>Valor Conferido Físico/Conta (R$)</label>
+            <input type="number" step="0.01" id="caixa-valor-conferido" oninput="renderizarFechamentoCaixaDiario()" placeholder="Opcional p/ quebra">
+          </div>
+          <div style="grid-column: span 2;">
+            <label>Observação do Fechamento</label>
+            <input type="text" id="caixa-obs" placeholder="Ex: Sangria realizada, conferido sem divergências...">
+          </div>
+        </div>
+
+        <div id="resumo-fechamento-caixa-grid" class="grid-5" style="margin-bottom: 12px;"></div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div id="caixa-status-conferencia" style="font-size: 12px; font-weight: bold; color: #0369a1;"></div>
+          <button type="button" onclick="salvarFechamentoCaixaDiario()" class="btn-sm btn-sky" style="padding: 9px 16px;">💾 Registrar Fechamento do Dia</button>
+        </div>
+
+        <div id="lista-fechamentos-caixa" style="display: flex; flex-direction: column; gap: 6px; margin-top: 12px;"></div>
+      </div>
+
+      <!-- DESPESAS FIXAS E VARIÁVEIS -->
+      <div class="section-box" style="border-color: #fbcfe8; background: #fdf2f8;">
+        <div class="section-title" style="color: #9d174d;">💸 Controle de Despesas Fixas e Variáveis</div>
+        <form onsubmit="salvarDespesaFinanceira(event)" class="grid-5" style="align-items: flex-end; margin-bottom: 12px;">
+          <div style="grid-column: span 2;">
+            <label>Descrição da Despesa *</label>
+            <input type="text" id="desp-descricao" required placeholder="Ex: Aluguel, Energia, Internet, Limpeza...">
+          </div>
+          <div>
+            <label>Categoria *</label>
+            <select id="desp-categoria" required style="font-weight: bold;">
+              <option value="Fixa">📌 Despesa Fixa</option>
+              <option value="Variável">🔄 Despesa Variável</option>
+            </select>
+          </div>
+          <div>
+            <label>Valor (R$) *</label>
+            <input type="number" step="0.01" min="0.01" id="desp-valor" required placeholder="0.00">
+          </div>
+          <div>
+            <label>Data *</label>
+            <div style="display: flex; gap: 6px;">
+              <input type="date" id="desp-data" required>
+              <button type="submit" class="btn-sm btn-emerald" style="padding: 10px 12px; white-space: nowrap;">+ Lançar</button>
+            </div>
+          </div>
+        </form>
+        <div id="container-lista-despesas" style="display: flex; flex-direction: column; gap: 6px;"></div>
       </div>
 
       <div class="section-box">
@@ -1022,6 +1097,8 @@
     });
 
     window.listaPagamentosComissao = [];
+    window.listaDespesas = [];
+    window.listaFechamentosCaixa = [];
 
     onSnapshot(collection(db, "plug_movimentacoes"), (snapshot) => {
       window.listaHistoricoMov = snapshot.docs.map(doc => ({ idDoc: doc.id, ...doc.data() }));
@@ -1032,6 +1109,20 @@
       window.listaPagamentosComissao = snapshot.docs.map(doc => ({ idDoc: doc.id, ...doc.data() }));
       if (!document.getElementById('aba-comissoes').classList.contains('hidden')) {
         renderizarRelatorioComissoes();
+      }
+    });
+
+    onSnapshot(collection(db, "plug_despesas"), (snapshot) => {
+      window.listaDespesas = snapshot.docs.map(doc => ({ idDoc: doc.id, ...doc.data() }));
+      if (!document.getElementById('aba-financeiro').classList.contains('hidden')) {
+        renderizarRelatorioFinanceiro();
+      }
+    });
+
+    onSnapshot(collection(db, "plug_fechamentos_caixa"), (snapshot) => {
+      window.listaFechamentosCaixa = snapshot.docs.map(doc => ({ idDoc: doc.id, ...doc.data() }));
+      if (!document.getElementById('aba-financeiro').classList.contains('hidden')) {
+        renderizarFechamentoCaixaDiario();
       }
     });
 
@@ -1132,10 +1223,23 @@
       renderizarRelatorioComissoes();
     };
 
+    function obterDataHojeISO() {
+      const hoje = new Date();
+      const ano = hoje.getFullYear();
+      const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+      const dia = String(hoje.getDate()).padStart(2, '0');
+      return `${ano}-${mes}-${dia}`;
+    }
+
     window.onload = function() {
       atualizarSelectsCanaisSaida();
       const inputImp = document.getElementById('fin-aliquota-imposto');
       if (inputImp) inputImp.value = window.aliquotaImpostoAtual;
+      const hojeStr = obterDataHojeISO();
+      const inputCaixaData = document.getElementById('caixa-data-selecionada');
+      const inputDespData = document.getElementById('desp-data');
+      if (inputCaixaData && !inputCaixaData.value) inputCaixaData.value = hojeStr;
+      if (inputDespData && !inputDespData.value) inputDespData.value = hojeStr;
       sincronizarLabelsImposto();
 
       const paramLink = obterParametroComissaoURL();
@@ -1910,6 +2014,407 @@
       }
     };
 
+    function despesaDentroDoPeriodo(desp, dataIniStr, dataFimStr) {
+      if (!dataIniStr && !dataFimStr) return true;
+      const dStr = (desp.data || '').slice(0, 10);
+      if (!dStr) return false;
+      if (dataIniStr && dStr < dataIniStr) return false;
+      if (dataFimStr && dStr > dataFimStr) return false;
+      return true;
+    }
+
+    window.salvarDespesaFinanceira = async function(e) {
+      e.preventDefault();
+      const descricao = document.getElementById('desp-descricao').value.trim();
+      const categoria = document.getElementById('desp-categoria').value;
+      const valor = parseFloat(document.getElementById('desp-valor').value) || 0;
+      const data = document.getElementById('desp-data').value || obterDataHojeISO();
+
+      if (!descricao || valor <= 0) {
+        return alert("Informe uma descrição e um valor válido para a despesa.");
+      }
+
+      await addDoc(collection(db, "plug_despesas"), {
+        descricao,
+        categoria,
+        valor: Number(valor.toFixed(2)),
+        data,
+        registradoPor: window.usuarioLogado ? window.usuarioLogado.nome : 'Gestor',
+        criadoEm: new Date().toISOString()
+      });
+
+      document.getElementById('desp-descricao').value = '';
+      document.getElementById('desp-valor').value = '';
+      alert("✅ Despesa lançada com sucesso!");
+    };
+
+    window.excluirDespesaFinanceira = async function(idDoc) {
+      if (confirm("Deseja excluir esta despesa?")) {
+        await deleteDoc(doc(db, "plug_despesas", idDoc));
+      }
+    };
+
+    function renderizarListaDespesas(dataIni, dataFim) {
+      const container = document.getElementById('container-lista-despesas');
+      if (!container) return 0;
+
+      const filtradas = (window.listaDespesas || [])
+        .filter(d => despesaDentroDoPeriodo(d, dataIni, dataFim))
+        .sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+
+      const totalDespesas = filtradas.reduce((acc, d) => acc + (parseFloat(d.valor) || 0), 0);
+
+      if (filtradas.length === 0) {
+        container.innerHTML = `<div style="font-size: 11px; color: #64748b; padding: 6px 0;">Nenhuma despesa fixa ou variável lançada no período.</div>`;
+        return 0;
+      }
+
+      container.innerHTML = filtradas.map(d => {
+        const dtFmt = d.data ? d.data.split('-').reverse().join('/') : '-';
+        const badgeCor = d.categoria === 'Fixa' ? 'background:#fce7f3;color:#9d174d;' : 'background:#fef3c7;color:#92400e;';
+        return `
+          <div style="background: white; border: 1px solid #fbcfe8; padding: 8px 10px; border-radius: 8px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <div>
+              <span style="padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: bold; ${badgeCor}">${d.categoria}</span>
+              <strong style="margin-left: 6px;">${d.descricao}</strong>
+              <span style="color: #64748b; margin-left: 6px;">(${dtFmt})</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <strong style="color: #be185d;">- R$ ${(parseFloat(d.valor) || 0).toFixed(2)}</strong>
+              <button type="button" onclick="excluirDespesaFinanceira('${d.idDoc}')" class="btn-sm btn-red" style="padding: 2px 6px;">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return totalDespesas;
+    }
+
+    function calcularDadosCaixaDiario(dataStr) {
+      const osDia = (window.listaOS || []).filter(os =>
+        os.status === 'Entregue / Concluído' && osDentroDoPeriodo(os, dataStr, dataStr)
+      );
+
+      let totalPixDinheiro = 0;
+      let totalDebito = 0;
+      let totalCreditoAvista = 0;
+      let totalCredito2x = 0;
+      let totalOutros = 0;
+      let totalTaxasCartao = 0;
+
+      osDia.forEach(os => {
+        const calc = calcularTaxasEValoresOS(os);
+        const fp = os.formaPagamento || 'pix_dinheiro';
+        if (fp === 'pix_dinheiro') totalPixDinheiro += calc.valorFinalCliente;
+        else if (fp === 'debito') totalDebito += calc.valorFinalCliente;
+        else if (fp === 'credito_avista') totalCreditoAvista += calc.valorFinalCliente;
+        else if (fp === 'credito_2x') totalCredito2x += calc.valorFinalCliente;
+        else totalOutros += calc.valorFinalCliente;
+        totalTaxasCartao += calc.taxaCartaoMoeda;
+      });
+
+      const despesasDia = (window.listaDespesas || []).filter(d => (d.data || '').slice(0, 10) === dataStr);
+      const totalDespesasDia = despesasDia.reduce((acc, d) => acc + (parseFloat(d.valor) || 0), 0);
+
+      const totalEntradas = totalPixDinheiro + totalDebito + totalCreditoAvista + totalCredito2x + totalOutros;
+      const saldoInicial = parseFloat(document.getElementById('caixa-saldo-inicial')?.value) || 0;
+      const saldoEsperadoTotal = saldoInicial + totalEntradas - totalDespesasDia;
+      const saldoEsperadoGaveta = saldoInicial + totalPixDinheiro - totalDespesasDia;
+
+      return {
+        dataStr,
+        qtdOS: osDia.length,
+        osDia,
+        totalPixDinheiro,
+        totalDebito,
+        totalCreditoAvista,
+        totalCredito2x,
+        totalOutros,
+        totalTaxasCartao,
+        totalDespesasDia,
+        totalEntradas,
+        saldoInicial,
+        saldoEsperadoTotal,
+        saldoEsperadoGaveta
+      };
+    }
+
+    window.renderizarFechamentoCaixaDiario = function() {
+      const inputData = document.getElementById('caixa-data-selecionada');
+      if (inputData && !inputData.value) inputData.value = obterDataHojeISO();
+      const dataStr = inputData?.value || obterDataHojeISO();
+
+      const dados = calcularDadosCaixaDiario(dataStr);
+      const grid = document.getElementById('resumo-fechamento-caixa-grid');
+      if (grid) {
+        grid.innerHTML = `
+          <div style="background: white; border: 1px solid #bae6fd; padding: 10px; border-radius: 10px; text-align: center;">
+            <p style="font-size: 10px; font-weight: bold; color: #0369a1;">PIX / DINHEIRO</p>
+            <p style="font-size: 14px; font-weight: 900; color: #059669; margin-top: 3px;">R$ ${dados.totalPixDinheiro.toFixed(2)}</p>
+          </div>
+          <div style="background: white; border: 1px solid #bae6fd; padding: 10px; border-radius: 10px; text-align: center;">
+            <p style="font-size: 10px; font-weight: bold; color: #0369a1;">CARTÕES (DÉB/CRÉD)</p>
+            <p style="font-size: 14px; font-weight: 900; color: #0284c7; margin-top: 3px;">R$ ${(dados.totalDebito + dados.totalCreditoAvista + dados.totalCredito2x + dados.totalOutros).toFixed(2)}</p>
+          </div>
+          <div style="background: white; border: 1px solid #fecaca; padding: 10px; border-radius: 10px; text-align: center;">
+            <p style="font-size: 10px; font-weight: bold; color: #991b1b;">DESPESAS DO DIA</p>
+            <p style="font-size: 14px; font-weight: 900; color: #dc2626; margin-top: 3px;">R$ ${dados.totalDespesasDia.toFixed(2)}</p>
+          </div>
+          <div style="background: white; border: 1px solid #a7f3d0; padding: 10px; border-radius: 10px; text-align: center;">
+            <p style="font-size: 10px; font-weight: bold; color: #065f46;">GAVETA (PIX/DIN - DESP)</p>
+            <p style="font-size: 14px; font-weight: 900; color: #047857; margin-top: 3px;">R$ ${dados.saldoEsperadoGaveta.toFixed(2)}</p>
+          </div>
+          <div style="background: #0f172a; color: white; padding: 10px; border-radius: 10px; text-align: center;">
+            <p style="font-size: 10px; font-weight: bold; color: #38bdf8;">SALDO FINAL DO DIA</p>
+            <p style="font-size: 15px; font-weight: 900; color: #34d399; margin-top: 3px;">R$ ${dados.saldoEsperadoTotal.toFixed(2)}</p>
+          </div>
+        `;
+      }
+
+      const statusEl = document.getElementById('caixa-status-conferencia');
+      const valorConfRaw = document.getElementById('caixa-valor-conferido')?.value;
+      if (statusEl) {
+        if (valorConfRaw !== '' && valorConfRaw !== undefined) {
+          const valorConf = parseFloat(valorConfRaw) || 0;
+          const dif = valorConf - dados.saldoEsperadoTotal;
+          if (Math.abs(dif) < 0.01) {
+            statusEl.innerHTML = `✅ Caixa batendo exatamente! (${dados.qtdOS} O.S. concluídas no dia)`;
+            statusEl.style.color = '#059669';
+          } else if (dif > 0) {
+            statusEl.innerHTML = `⚠️ Sobra de caixa: +R$ ${dif.toFixed(2)} (${dados.qtdOS} O.S. no dia)`;
+            statusEl.style.color = '#d97706';
+          } else {
+            statusEl.innerHTML = `🚨 Quebra/Falta de caixa: -R$ ${Math.abs(dif).toFixed(2)} (${dados.qtdOS} O.S. no dia)`;
+            statusEl.style.color = '#dc2626';
+          }
+        } else {
+          statusEl.innerHTML = `📊 ${dados.qtdOS} O.S. concluídas na data • Entradas totais: R$ ${dados.totalEntradas.toFixed(2)}`;
+          statusEl.style.color = '#0369a1';
+        }
+      }
+
+      const listaEl = document.getElementById('lista-fechamentos-caixa');
+      if (listaEl) {
+        const recentes = [...(window.listaFechamentosCaixa || [])]
+          .sort((a, b) => (b.dataCaixa || '').localeCompare(a.dataCaixa || ''))
+          .slice(0, 5);
+        listaEl.innerHTML = recentes.length > 0
+          ? recentes.map(f => {
+              const dtFmt = f.dataCaixa ? f.dataCaixa.split('-').reverse().join('/') : '-';
+              return `
+                <div style="background: white; border: 1px solid #bae6fd; padding: 7px 10px; border-radius: 8px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                  <div>
+                    <strong>📅 ${dtFmt}</strong> • O.S.: ${f.qtdOS || 0} | Entradas: R$ ${(f.totalEntradas || 0).toFixed(2)} | Despesas: R$ ${(f.totalDespesas || 0).toFixed(2)}
+                    ${f.obs ? `<span style="color:#64748b;"> • ${f.obs}</span>` : ''}
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <strong style="color: #059669;">Final: R$ ${(f.saldoFinal || 0).toFixed(2)}</strong>
+                    <button type="button" onclick="excluirFechamentoCaixa('${f.idDoc}')" class="btn-sm btn-red" style="padding: 2px 6px;">🗑️</button>
+                  </div>
+                </div>
+              `;
+            }).join('')
+          : '';
+      }
+    };
+
+    window.salvarFechamentoCaixaDiario = async function() {
+      const dataStr = document.getElementById('caixa-data-selecionada')?.value || obterDataHojeISO();
+      const dados = calcularDadosCaixaDiario(dataStr);
+      const valorConfRaw = document.getElementById('caixa-valor-conferido')?.value;
+      const valorConferido = valorConfRaw !== '' ? (parseFloat(valorConfRaw) || 0) : null;
+      const obs = document.getElementById('caixa-obs')?.value.trim() || '';
+
+      await setDoc(doc(db, "plug_fechamentos_caixa", dataStr), {
+        dataCaixa: dataStr,
+        qtdOS: dados.qtdOS,
+        saldoInicial: Number(dados.saldoInicial.toFixed(2)),
+        totalPixDinheiro: Number(dados.totalPixDinheiro.toFixed(2)),
+        totalDebito: Number(dados.totalDebito.toFixed(2)),
+        totalCreditoAvista: Number(dados.totalCreditoAvista.toFixed(2)),
+        totalCredito2x: Number(dados.totalCredito2x.toFixed(2)),
+        totalEntradas: Number(dados.totalEntradas.toFixed(2)),
+        totalDespesas: Number(dados.totalDespesasDia.toFixed(2)),
+        saldoFinal: Number(dados.saldoEsperadoTotal.toFixed(2)),
+        valorConferido,
+        obs,
+        fechadoPor: window.usuarioLogado ? window.usuarioLogado.nome : 'Gestor',
+        fechadoEm: new Date().toISOString()
+      });
+
+      alert(`✅ Fechamento de caixa do dia ${dataStr.split('-').reverse().join('/')} salvo com sucesso!`);
+    };
+
+    window.excluirFechamentoCaixa = async function(idDoc) {
+      if (confirm("Excluir este registro de fechamento de caixa?")) {
+        await deleteDoc(doc(db, "plug_fechamentos_caixa", idDoc));
+      }
+    };
+
+    window.imprimirFechamentoCaixaDiario = function() {
+      const dataStr = document.getElementById('caixa-data-selecionada')?.value || obterDataHojeISO();
+      const dados = calcularDadosCaixaDiario(dataStr);
+      const dtFmt = dataStr.split('-').reverse().join('/');
+      const obs = document.getElementById('caixa-obs')?.value.trim() || 'Sem observações';
+
+      const win = window.open('', '_blank');
+      win.document.open();
+      win.document.write(`
+        <html>
+        <head>
+          <meta charset="UTF-8">
+          <title>Fechamento de Caixa - ${dtFmt}</title>
+          <style>
+            body { font-family: Arial, sans-serif; color: #0f172a; padding: 25px; max-width: 650px; margin: auto; }
+            h1 { font-size: 16px; margin-bottom: 4px; }
+            .sub { font-size: 11px; color: #64748b; margin-bottom: 16px; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 16px; }
+            td { padding: 8px; border-bottom: 1px solid #e2e8f0; }
+            .total { font-size: 15px; font-weight: bold; background: #ecfdf5; color: #065f46; }
+          </style>
+        </head>
+        <body>
+          <h1>PLUG INFORMÁTICA — FECHAMENTO DE CAIXA DIÁRIO</h1>
+          <div class="sub">Data do Caixa: <strong>${dtFmt}</strong> • Emitido em: ${new Date().toLocaleString('pt-BR')}</div>
+          <table>
+            <tr><td>Saldo Inicial em Gaveta</td><td style="text-align:right;">R$ ${dados.saldoInicial.toFixed(2)}</td></tr>
+            <tr><td>Entradas Pix / Dinheiro</td><td style="text-align:right;">R$ ${dados.totalPixDinheiro.toFixed(2)}</td></tr>
+            <tr><td>Entradas Cartão de Débito</td><td style="text-align:right;">R$ ${dados.totalDebito.toFixed(2)}</td></tr>
+            <tr><td>Entradas Crédito à Vista</td><td style="text-align:right;">R$ ${dados.totalCreditoAvista.toFixed(2)}</td></tr>
+            <tr><td>Entradas Crédito 2x</td><td style="text-align:right;">R$ ${dados.totalCredito2x.toFixed(2)}</td></tr>
+            <tr><td><strong>Total de Entradas (${dados.qtdOS} O.S.)</strong></td><td style="text-align:right;"><strong>R$ ${dados.totalEntradas.toFixed(2)}</strong></td></tr>
+            <tr><td>(-) Despesas Lançadas no Dia</td><td style="text-align:right; color:#dc2626;">- R$ ${dados.totalDespesasDia.toFixed(2)}</td></tr>
+            <tr class="total"><td>SALDO FINAL DO CAIXA</td><td style="text-align:right;">R$ ${dados.saldoEsperadoTotal.toFixed(2)}</td></tr>
+          </table>
+          <p style="font-size:11px;"><strong>Observações:</strong> ${obs}</p>
+        </body>
+        </html>
+      `);
+      win.document.close();
+      setTimeout(() => { win.focus(); win.print(); }, 250);
+    };
+
+    function baixarArquivoCSV(nomeArquivo, linhasCSV) {
+      const conteudo = "﻿" + linhasCSV.join("
+");
+      const blob = new Blob([conteudo], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nomeArquivo;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    window.exportarRelatorioComissoesCSV = function() {
+      const aliq = Number.isNaN(parseFloat(window.aliquotaImpostoAtual)) ? 0 : Math.max(0, parseFloat(window.aliquotaImpostoAtual));
+      const dataIni = document.getElementById('comiss-data-inicio')?.value || '';
+      const dataFim = document.getElementById('comiss-data-fim')?.value || '';
+      const filtroSelecionado = document.getElementById('filtro-colab-comissao')?.value || 'todos';
+
+      const osConcluidas = window.listaOS.filter(os =>
+        os.status === 'Entregue / Concluído' && osDentroDoPeriodo(os, dataIni, dataFim)
+      );
+
+      let alvos = window.listaColaboradores;
+      if (window.colaboradorLinkAtivo) {
+        const enc = encontrarColaboradorPorIdentificador(window.colaboradorLinkAtivo);
+        alvos = enc ? [enc] : [];
+      } else if (window.usuarioLogado && window.usuarioLogado.cargo === 'Técnico') {
+        alvos = window.listaColaboradores.filter(c => c.nome === window.usuarioLogado.nome);
+      } else if (filtroSelecionado !== 'todos') {
+        alvos = window.listaColaboradores.filter(c => c.nome === filtroSelecionado);
+      }
+
+      const linhas = [
+        ["Colaborador", "Cargo", "Comissao (%)", "OS", "Cliente", "Data", "Servico Bruto (R$)", `Base Pos-Imposto ${aliq}% (R$)`, "Comissao Calculada (R$)", "Status Pagamento"].join(";")
+      ];
+
+      alvos.forEach(colab => {
+        const minhasOS = osConcluidas.filter(os => os.atendente === colab.nome || os.tecnico === colab.nome);
+        minhasOS.forEach(os => {
+          const dtOS = obterDataISOValidaOS(os);
+          const dtStr = dtOS ? dtOS.toLocaleDateString('pt-BR') : '';
+          const vServ = parseFloat(os.valorServico) || 0;
+          const baseLiq = calcularBaseLiquidaServicoPosImposto(os);
+          const comissVal = calcularComissaoOS(os, colab);
+          const jaPago = Array.isArray(os.comissaoPagaPor) && os.comissaoPagaPor.includes(colab.nome);
+          linhas.push([
+            `"${colab.nome}"`,
+            `"${colab.cargo}"`,
+            String(colab.comissao).replace('.', ','),
+            `"${os.id}"`,
+            `"${(os.cliente?.nome || '').replace(/"/g, '""')}"`,
+            `"${dtStr}"`,
+            vServ.toFixed(2).replace('.', ','),
+            baseLiq.toFixed(2).replace('.', ','),
+            comissVal.toFixed(2).replace('.', ','),
+            jaPago ? "Pago" : "Pendente"
+          ].join(";"));
+        });
+      });
+
+      baixarArquivoCSV(`relatorio-comissoes-${obterDataHojeISO()}.csv`, linhas);
+    };
+
+    window.exportarRelatorioFinanceiroCSV = function() {
+      const aliquota = obterAliquotaImpostoInput();
+      const dataIni = document.getElementById('fin-data-inicio')?.value || '';
+      const dataFim = document.getElementById('fin-data-fim')?.value || '';
+
+      const osConcluidas = window.listaOS.filter(os =>
+        os.status === 'Entregue / Concluído' && osDentroDoPeriodo(os, dataIni, dataFim)
+      );
+      const despesasFiltradas = (window.listaDespesas || []).filter(d => despesaDentroDoPeriodo(d, dataIni, dataFim));
+
+      const linhas = [
+        ["Tipo Registro", "ID / Categoria", "Descricao / Cliente", "Data", "Valor Bruto (R$)", "Taxas/Descontos (R$)", `Imposto ${aliquota}% (R$)`, "Custo Pecas + Comissoes (R$)", "Liquido / Impacto (R$)"].join(";")
+      ];
+
+      osConcluidas.forEach(os => {
+        const calc = calcularTaxasEValoresOS(os);
+        const pecasRes = calcularResumoPecasOS(os);
+        const comissoesOS = (window.listaColaboradores || []).reduce((acc, colab) => acc + calcularComissaoOS(os, colab), 0);
+        const impostoOS = calc.valorFinalCliente * (aliquota / 100);
+        const custoTotalOS = pecasRes.custoTotal + comissoesOS;
+        const liquidoOS = calc.valorFinalCliente - impostoOS - custoTotalOS;
+        const dtOS = obterDataISOValidaOS(os);
+        const dtStr = dtOS ? dtOS.toLocaleDateString('pt-BR') : '';
+
+        linhas.push([
+          "OS Concluida",
+          `"${os.id}"`,
+          `"${(os.cliente?.nome || '').replace(/"/g, '""')}"`,
+          `"${dtStr}"`,
+          calc.valorBrutoInicial.toFixed(2).replace('.', ','),
+          (calc.descontoPix + calc.taxaCartaoMoeda).toFixed(2).replace('.', ','),
+          impostoOS.toFixed(2).replace('.', ','),
+          custoTotalOS.toFixed(2).replace('.', ','),
+          liquidoOS.toFixed(2).replace('.', ',')
+        ].join(";"));
+      });
+
+      despesasFiltradas.forEach(d => {
+        const val = parseFloat(d.valor) || 0;
+        const dtFmt = d.data ? d.data.split('-').reverse().join('/') : '';
+        linhas.push([
+          "Despesa",
+          `"${d.categoria}"`,
+          `"${(d.descricao || '').replace(/"/g, '""')}"`,
+          `"${dtFmt}"`,
+          "0,00",
+          "0,00",
+          "0,00",
+          val.toFixed(2).replace('.', ','),
+          (-val).toFixed(2).replace('.', ',')
+        ].join(";"));
+      });
+
+      baixarArquivoCSV(`relatorio-financeiro-${obterDataHojeISO()}.csv`, linhas);
+    };
+
     window.renderizarRelatorioFinanceiro = function() {
       if (window.colaboradorLinkAtivo || (window.usuarioLogado && window.usuarioLogado.cargo === 'Técnico')) return;
       let containerTabela = document.getElementById('container-tabela-financeira');
@@ -1922,11 +2427,14 @@
       const dataIni = document.getElementById('fin-data-inicio')?.value || '';
       const dataFim = document.getElementById('fin-data-fim')?.value || '';
 
+      const totalDespesasPeriodo = renderizarListaDespesas(dataIni, dataFim);
+      renderizarFechamentoCaixaDiario();
+
       let osConcluidas = window.listaOS.filter(os =>
         os.status === 'Entregue / Concluído' && osDentroDoPeriodo(os, dataIni, dataFim)
       );
 
-      let bruto = 0, taxas = 0, totalImposto = 0, custos = 0, liquido = 0;
+      let bruto = 0, taxas = 0, totalImposto = 0, custos = 0, liquidoOperacional = 0;
       let pecasVendaTotal = 0, pecasCustoTotal = 0, pecasLucroTotal = 0;
 
       if (osConcluidas.length === 0) {
@@ -1944,7 +2452,7 @@
           taxas += calc.descontoPix + calc.taxaCartaoMoeda;
           totalImposto += impostoOS;
           custos += custoTotalOS;
-          liquido += liquidoOS;
+          liquidoOperacional += liquidoOS;
 
           pecasVendaTotal += pecasRes.vendaTotal;
           pecasCustoTotal += pecasRes.custoTotal;
@@ -1970,11 +2478,18 @@
         }).join('');
       }
 
+      const lucroLiquidoFinal = liquidoOperacional - totalDespesasPeriodo;
+
       document.getElementById('fin-resumo-bruto').innerText = `R$ ${bruto.toFixed(2)}`;
       document.getElementById('fin-resumo-taxas').innerText = `R$ ${taxas.toFixed(2)}`;
       document.getElementById('fin-resumo-imposto').innerText = `R$ ${totalImposto.toFixed(2)}`;
       document.getElementById('fin-resumo-custos').innerText = `R$ ${custos.toFixed(2)}`;
-      document.getElementById('fin-resumo-liquido').innerText = `R$ ${liquido.toFixed(2)}`;
+      const despEl = document.getElementById('fin-resumo-despesas');
+      if (despEl) despEl.innerText = `R$ ${totalDespesasPeriodo.toFixed(2)}`;
+
+      const liqEl = document.getElementById('fin-resumo-liquido');
+      liqEl.innerText = `R$ ${lucroLiquidoFinal.toFixed(2)}`;
+      liqEl.style.color = lucroLiquidoFinal >= 0 ? '#059669' : '#dc2626';
 
       document.getElementById('fin-resumo-pecas-venda').innerText = `R$ ${pecasVendaTotal.toFixed(2)}`;
       document.getElementById('fin-resumo-pecas-custo').innerText = `R$ ${pecasCustoTotal.toFixed(2)}`;
